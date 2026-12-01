@@ -2,6 +2,10 @@
 
 Changes to the Stockholm transport departure screen, newest first.
 
+## 2026-12-01
+
+- Fixed the board losing its position and "Följ min position" when it is saved to an iPhone home screen as a web app. Such an app opens at the address it had when it was saved, every time, and the board took that address as a link to another place: it went back to the saved place and turned following off. Now an app that already has its own settings uses them, so following and the last position carry over between launches. Links opened in Safari or another browser work as before.
+
 ## 2026-11-26
 
 - The direction filter now sits in "Anpassa linjer och hållplatser" ("Customise lines and stops"), a section of the settings panel that is closed by default, so the panel stays short for everyone who does not filter. When a filter is on, the closed section says so.

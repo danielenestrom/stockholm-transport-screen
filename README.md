@@ -69,6 +69,7 @@ On a phone, tablet or laptop, "Följ min position" in the settings panel moves t
 - With following on, the page asks for the position when it is opened or shown again. If the browser still allows it, the position comes back with no dialog. If the browser has forgotten the permission (Safari does after about a day when the site is set to "Ask"), the browser shows its permission dialog again. Declining it turns following off, so the page does not keep asking.
 - Moves under 75 metres are ignored, and the position is read at most every 30 seconds.
 - The setting is saved on the device and is not part of the link, so a shared link or a wall screen never follows anyone's location.
+- Saved to the home screen on an iPhone or iPad ("Lägg till på hemskärmen" with "Öppna som webbapp"), the board keeps its own settings between launches, so following and the last position carry over. Such an app always opens at the address it had when it was saved; that address only sets up the board the first time. The app has its own storage, separate from Safari, so turn following on again inside the app after adding it.
 
 ## Line colours
 
