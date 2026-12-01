@@ -4,6 +4,9 @@ Changes to the Stockholm transport departure screen, newest first.
 
 ## 2026-12-01
 
+- The board has an icon: two departure rows with a green and a red line badge and the minutes in amber dot-matrix digits. It shows in the browser tab and on a phone's home screen, which before showed only the letter A.
+- Saved to a phone's home screen, the board is now called "Avgångar", so the name is no longer cut off. The browser tab keeps "Avgångar – Stockholm".
+- Links to the board shared in Slack, Facebook, Messages and similar apps now show a picture of the board at Slussen with a short description, instead of a bare link.
 - Fixed the board losing its position and "Följ min position" when it is saved to an iPhone home screen as a web app. Such an app opens at the address it had when it was saved, every time, and the board took that address as a link to another place: it went back to the saved place and turned following off. Now an app that already has its own settings uses them, so following and the last position carry over between launches. Links opened in Safari or another browser work as before.
 
 ## 2026-11-26
