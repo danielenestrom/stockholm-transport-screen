@@ -83,7 +83,8 @@ body.idle { cursor: none; }
   font-weight: 400; text-transform: none; letter-spacing: 0; font-size: .85em; }
 .sec .sw svg { width: .9em; height: .9em; }
 .sec small { flex: none; color: var(--grey); font-weight: 400; text-transform: none; letter-spacing: 0; font-size: .8em; }
-.row { border-bottom: 1px solid var(--line); }
+.row { border-bottom: 1px solid var(--line); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+body:not(.idle) .row { cursor: pointer; }
 .badge { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: .22em;
   min-width: calc(var(--row-h) * 1.4); height: calc(var(--row-h) * .64); padding: 0 .4em; border-radius: calc(var(--row-h) * .1);
   background: var(--c); color: #fff; font-weight: 700; font-size: calc(var(--row-h) * .36);
@@ -108,8 +109,7 @@ body.idle { cursor: none; }
 .from .fw svg { width: .95em; height: .95em; }
 .from .cx { color: var(--red); }
 .times { flex: none; text-align: right; font-family: var(--sign); font-weight: 800; white-space: nowrap;
-  font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
-body:not(.idle) .times { cursor: pointer; }
+  font-variant-numeric: tabular-nums; }
 .t1 { font-size: calc(var(--row-h) * .45); line-height: 1.1; }
 .t1.cx { color: var(--red); }
 .t2 { color: #d09400; font-size: calc(var(--row-h) * .3); line-height: 1.15; min-height: 1.15em; }
@@ -903,7 +903,7 @@ function stickyLayout(secs, C, R, tidy, key) {
   return fresh;
 }
 
-// Clicking the times switches the whole board between minutes left and clock times.
+// Clicking a departure row switches the whole board between minutes left and clock times.
 let showClock = false;
 function fmtTime(when, now, short) {
   if (showClock) return hhmm(when);
@@ -1287,7 +1287,7 @@ function buildPanel() {
   $('bSet').addEventListener('click', () => openPanel($('panel').hidden));
   $('bFs').addEventListener('click', toggleFullscreen);
   $('board').addEventListener('click', e => {
-    if (!e.target.closest('.times')) return;
+    if (!e.target.closest('.row')) return;
     showClock = !showClock;
     render();
   });

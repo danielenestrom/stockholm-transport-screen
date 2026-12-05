@@ -4,7 +4,7 @@ Changes to the Stockholm transport departure screen, newest first.
 
 ## 2026-12-05
 
-- Clicking or tapping a departure time switches the whole board from minutes left to clock times, such as 14:32 instead of 8 min. Clicking again switches back. The choice is not saved, so the board shows minutes again after a reload.
+- Clicking or tapping a departure row switches the whole board from minutes left to clock times, such as 14:32 instead of 8 min. The whole row responds, so it is easy to hit on a phone. Clicking again switches back. The choice is not saved, so the board shows minutes again after a reload.
 
 ## 2026-12-01
 
