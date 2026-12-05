@@ -2,6 +2,10 @@
 
 Changes to the Stockholm transport departure screen, newest first.
 
+## 2026-12-05
+
+- Clicking or tapping a departure time switches the whole board from minutes left to clock times, such as 14:32 instead of 8 min. Clicking again switches back. The choice is not saved, so the board shows minutes again after a reload.
+
 ## 2026-12-01
 
 - The board has an icon: two departure rows with a green and a red line badge and the minutes in amber dot-matrix digits. It shows in the browser tab and on a phone's home screen, which before showed only the letter A.

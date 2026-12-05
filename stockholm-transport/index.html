@@ -108,7 +108,8 @@ body.idle { cursor: none; }
 .from .fw svg { width: .95em; height: .95em; }
 .from .cx { color: var(--red); }
 .times { flex: none; text-align: right; font-family: var(--sign); font-weight: 800; white-space: nowrap;
-  font-variant-numeric: tabular-nums; }
+  font-variant-numeric: tabular-nums; user-select: none; -webkit-user-select: none; }
+body:not(.idle) .times { cursor: pointer; }
 .t1 { font-size: calc(var(--row-h) * .45); line-height: 1.1; }
 .t1.cx { color: var(--red); }
 .t2 { color: #d09400; font-size: calc(var(--row-h) * .3); line-height: 1.15; min-height: 1.15em; }
@@ -902,7 +903,10 @@ function stickyLayout(secs, C, R, tidy, key) {
   return fresh;
 }
 
+// Clicking the times switches the whole board between minutes left and clock times.
+let showClock = false;
 function fmtTime(when, now, short) {
+  if (showClock) return hhmm(when);
   const mins = Math.floor((when - now) / 60000);
   if (mins < 1) return t('now');
   if (mins < 60) return short ? String(mins) : mins + ' ' + t('min');
@@ -1282,6 +1286,11 @@ function buildPanel() {
   $('bClose').addEventListener('click', () => openPanel(false));
   $('bSet').addEventListener('click', () => openPanel($('panel').hidden));
   $('bFs').addEventListener('click', toggleFullscreen);
+  $('board').addEventListener('click', e => {
+    if (!e.target.closest('.times')) return;
+    showClock = !showClock;
+    render();
+  });
 }
 function toggleFullscreen() {
   if (document.fullscreenElement) document.exitFullscreen();
