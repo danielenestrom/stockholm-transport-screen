@@ -2,6 +2,12 @@
 
 Changes to the Stockholm transport departure screen, newest first.
 
+## 2026-12-07
+
+- Metro, commuter train and tram departures are now always listed under their station. SL lists some stations under more than one stop, often a nearby street crossing, and the board used the name of the nearest one: Tekniska högskolan metro showed as "Odengatan/Valhallavägen", Stadion as "Karlavägen" and Medborgarplatsen as "Björns trädgård". All rail lines at one interchange now share its name: commuter trains at Odenplan show as Odenplan, and those at Stockholm City as T-Centralen, together with the metro. Bus stops that belong to a station follow the same rule, so they stay with their station.
+- The walking time to a station is now measured to its platforms, instead of to the point SL gives for the stop.
+- Screens download the stop list again the first time they load the page after this change.
+
 ## 2026-12-05
 
 - Clicking or tapping a departure row switches the whole board from minutes left to clock times, such as 14:32 instead of 8 min. The whole row responds, so it is easy to hit on a phone. Clicking again switches back. The choice is not saved, so the board shows minutes again after a reload.

@@ -280,6 +280,7 @@ const GEO = 'https://journeyplanner.integration.sl.se/v2/stop-finder';
 const MODES = ['metro', 'train', 'tram', 'bus', 'boat'];
 const SPLIT_MODES = ['metro', 'train'];   // split by direction when that setting is on
 const BIT = { metro: 1, train: 2, tram: 4, bus: 8, boat: 16 };
+const RAIL_AREAS = ['METROSTN', 'RAILWSTN', 'TRAMSTN'];
 const AREA_BITS = { METROSTN: 1, RAILWSTN: 2 | 4, TRAMSTN: 4, BUSTERM: 8, SHIPBER: 16, FERRYBER: 16 };
 const API_MODE = { METRO: 'metro', TRAIN: 'train', TRAM: 'tram', BUS: 'bus', SHIP: 'boat', FERRY: 'boat' };
 const MAX_SITES = 12;        // stops with departures queried per refresh
@@ -496,6 +497,7 @@ function initialConfig() {
 
 let cfg = DEFAULTS;
 let sites = null;                 // [[id, name, lat, lon], …]
+let stations = new Map();         // stop area id -> [name of its station, lat, lon], for stops at a rail station
 let near = [], nearTotal = 0;     // stops within the radius
 let depsBySite = new Map();       // site id -> departures
 let msgsBySite = new Map();       // site id -> disruption messages: { text, lines: SL line ids it applies to }
@@ -593,29 +595,62 @@ async function fetchDepartures(list, seq) {
 }
 /* Stop list with position and the transport types each stop serves. Fetched once a day. */
 async function loadSites() {
-  const KEY = 'stockholm-transport.sites.v2';
+  const KEY = 'stockholm-transport.sites.v3';
   let cached = null;
   try { cached = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   const usable = cached && Array.isArray(cached.d);
-  if (usable && Date.now() - cached.t < (cached.full ? SITES_TTL : 3600000)) return cached.d;
+  const use = c => { stations = new Map(c.st || []); return c.d; };
+  if (usable && Date.now() - cached.t < (cached.full ? SITES_TTL : 3600000)) return use(cached);
   try {
     const [raw, points] = await Promise.all([
       fetchJson(API + '/sites?expand=true', 30000),
-      fetchJson(API + '/stop-points', 45000).catch(() => null)   // only used to learn the transport types
+      fetchJson(API + '/stop-points', 45000).catch(() => null)   // transport types and station positions
     ]);
-    const areaBits = new Map();
+    const areaBits = new Map(), areas = new Map();
     for (const p of points || []) {
       const a = p.stop_area;
-      if (a && a.id) areaBits.set(a.id, (areaBits.get(a.id) || 0) | (AREA_BITS[a.type] || 0));
+      if (!a || !a.id) continue;
+      areaBits.set(a.id, (areaBits.get(a.id) || 0) | (AREA_BITS[a.type] || 0));
+      if (!RAIL_AREAS.includes(a.type) && a.type !== 'BUSTERM') continue;
+      if (!areas.has(a.id)) areas.set(a.id, { name: a.name, type: a.type, lat: 0, lon: 0, n: 0 });
+      const ar = areas.get(a.id);
+      if (isFinite(+p.lat) && isFinite(+p.lon) && +p.lat) { ar.lat += +p.lat; ar.lon += +p.lon; ar.n++; }
     }
     const d = raw.filter(s => s.lat && s.lon).map(s => [s.id, s.name, +(+s.lat).toFixed(5), +(+s.lon).toFixed(5),
       (s.stop_areas || []).reduce((m, a) => m | (areaBits.get(a) || 0), 0)]);   // 0 = types unknown
-    try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), full: !!points, d })); } catch (e) {}
-    return d;
+    const st = stationNames(raw, areas);
+    try { localStorage.setItem(KEY, JSON.stringify({ t: Date.now(), full: !!points, d, st })); } catch (e) {}
+    return use({ d, st });
   } catch (e) {
-    if (usable) return cached.d;   // an old stop list is better than none
+    if (usable) return use(cached);   // an old stop list is better than none
     throw e;
   }
+}
+// SL lists one station under several sites: Tekniska högskolan metro is in "Tekniska högskolan" and in
+// the street crossing "Odengatan/Valhallavägen". Each rail station is named after the site that holds the
+// most rail stations, the whole interchange, so metro, commuter trains and trams there share one name,
+// such as Odenplan for "Stockholm Odenplan". Ties go to a site named after a metro station it holds, then
+// to a site named after the station itself, then after another of its stations. Bus stops in a site
+// with a rail station get a name the same way, so they stay with their station.
+function stationNames(raw, areas) {
+  const isRail = a => RAIL_AREAS.includes(areas.get(a).type);
+  const metro = new Set([...areas.values()].filter(a => a.type === 'METROSTN').map(a => a.name));
+  const info = raw.map(s => {
+    const own = (s.stop_areas || []).filter(a => areas.has(a)), rail = own.filter(isRail);
+    return { id: s.id, name: s.name, rail, stops: rail.length ? own : [], names: new Set(rail.map(a => areas.get(a).name)) };
+  });
+  const best = new Map();
+  for (const s of info) for (const a of s.stops) {
+    const own = areas.get(a).name, cur = best.get(a);
+    const rank = x => [-x.rail.length, !(x.names.has(x.name) && metro.has(x.name)), x.name !== own, !x.names.has(x.name), x.id];
+    if (!cur) { best.set(a, s); continue; }
+    const r1 = rank(s), r2 = rank(cur);
+    for (let i = 0; i < r1.length; i++) if (r1[i] !== r2[i]) { if (r1[i] < r2[i]) best.set(a, s); break; }
+  }
+  return [...best.entries()].filter(([id]) => areas.get(id).n).map(([id, s]) => {
+    const a = areas.get(id);
+    return [id, [s.name, +(a.lat / a.n).toFixed(5), +(a.lon / a.n).toFixed(5)]];
+  });
 }
 function distance(lat1, lon1, lat2, lon2) {
   const k = Math.PI / 180, a = Math.sin((lat2 - lat1) * k / 2) ** 2 +
@@ -640,14 +675,17 @@ function normalize(d, site) {
   if (!mode) return null;
   const when = parseWall(d.expected || d.scheduled);
   if (!isFinite(when)) return null;
+  // Metro, commuter trains, trams and buses at a station go under the station, wherever SL listed them.
+  const st = mode !== 'boat' && d.stop_area && stations.get(d.stop_area.id);
+  const place = st ? st[0] : site.name, dist = st ? distance(cfg.lat, cfg.lon, st[1], st[2]) : site.dist;
   return {
     id: (d.journey && d.journey.id) + ':' + (d.stop_point && d.stop_point.id) + ':' + d.scheduled,
     mode, line: String(d.line.designation || ''), lineId: d.line.id, group: d.line.group_of_lines || '',
-    dest: d.destination || '', stop: (d.stop_area && d.stop_area.name) || site.name,
+    dest: d.destination || '', stop: st ? st[0] : (d.stop_area && d.stop_area.name) || site.name,
     sp: (d.stop_point && d.stop_point.designation) || '', when,
     cancelled: d.state === 'CANCELLED' || (d.deviations || []).some(x => x.consequence === 'CANCELLED'),
     dirCode: d.direction_code, dirName: d.direction || '',
-    dist: site.dist, place: site.name
+    dist, place
   };
 }
 async function refresh() {
@@ -1072,7 +1110,7 @@ function syncDirs() {
     if (cfg.hide.includes(d.mode) || !(d.dirCode === 1 || d.dirCode === 2)) continue;
     const di = dir(entry(d.mode, d.line, d.group), d.dirCode);
     if (d.dest) di.dests.add(d.dest);   // where the trips go, not SL's direction name for the line
-    stop(di, site.name, site.id, site.dist);
+    stop(di, d.place, site.id, d.dist);
   }
   for (const k of cfg.dirs) {
     const m = /^(.+):([12])(?:@(\d+))?$/.exec(k);
